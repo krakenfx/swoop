@@ -8,22 +8,40 @@ export default class Balance extends Component {
 
   constructor(props) {
     super(props);
-    if (props.address) { this.fetch(); }
+    this.state = { error: null, loading: false, balance: null };
+    this._mounted = false;
+    this._requestId = 0;
   }
 
-  componentDidReceiveProps(prevProps) {
-    if (prevProps.address !== this.props.address) {
-      this.fetch();
+  componentDidMount() {
+    this._mounted = true;
+    this.fetchBalance(this.props.address);
+  }
+  componentWillReceiveProps(nextProps) {
+    if (nextProps.address !== this.props.address) {
+      this.fetchBalance(nextProps.address);
     }
   }
+  componentWillUnmount() {
+    this._mounted = false;
+    this._requestId += 1;
+  }
 
-  fetch() {
+  fetchBalance(address) {
+    const requestId = ++this._requestId;
     this.setState({ loading: true, error: null, balance: null });
 
-    web3.eth.getBalance(this.props.address, (error, balance) => {
-      this.setState({ loading: false });
-      if (error) { this.setState({ error }); }
-      this.setState({ balance });
+    web3.eth.getBalance(address, (error, balance) => {
+      if (!this._mounted || requestId !== this._requestId) {
+        return;
+      }
+
+      if (error) {
+        this.setState({ loading: false, error, balance: null });
+        return;
+      }
+
+      this.setState({ loading: false, error: null, balance });
     });
   }
 
@@ -36,14 +54,14 @@ export default class Balance extends Component {
       return <span className="semi_info" title={this.state.error.message}>Could not fetch balance</span>;
     }
 
+    if (this.state.balance === null) {
+      return <span className="semi_info">Balance unavailable</span>;
+    }
     // Convert to ETH and round down.
     const ethBalance = web3.fromWei(web3.toBigNumber(this.state.balance), 'ether').toFixed(2, 1);
 
     return <span className="semi_info">You have {ethBalance} ETH</span>;
   }
 
-  state = {
-    error: null,
-    loading: false,
-  }
+
 }
