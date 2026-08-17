@@ -14,8 +14,19 @@ export default class EnterAmount extends Component {
 
   onSubmit = (event) => {
     event.preventDefault();
-    const amount = web3.toWei(this.state.amount, 'ether');
-    this.props.onAmount(amount);
+    const input = (this.state.amount || '').trim();
+    if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(input) || Number(input) <= 0) {
+      this.setState({ error: 'Enter a positive ETH amount.' });
+      return;
+    }
+
+    try {
+      const amount = web3.toWei(input, 'ether');
+      this.props.onAmount(amount);
+      this.setState({ error: null });
+    } catch (error) {
+      this.setState({ error: 'Invalid ETH amount.' });
+    }
   }
 
   render() {
